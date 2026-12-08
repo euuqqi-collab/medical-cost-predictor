@@ -128,6 +128,39 @@ def feature_estimate(bundle, profile):
 
 
 # ---------------------------------------------------------------
+# 기능 2. 생활습관 개선 시뮬레이션
+# ---------------------------------------------------------------
+def feature_lifestyle(bundle, profile):
+    base = predict(bundle, profile)
+    print("\n========== [2] 생활습관 개선 시뮬레이션 ==========")
+    print(f"현재 예상 연간 의료비: {money(base)}")
+
+    scenarios = []
+    if profile["smoker"] == "yes":
+        scenarios.append(("금연하면", {**profile, "smoker": "no"}))
+
+    goal = ask_number(f"목표 몸무게 (kg, 현재 {profile['weight']:g}kg): ", 30, 200)
+    goal_bmi = round(goal / (profile["height"] / 100) ** 2, 2)
+    scenarios.append((f"{goal:g}kg(BMI {goal_bmi})이 되면", {**profile, "bmi": goal_bmi}))
+    if profile["smoker"] == "yes":
+        scenarios.append(("금연 + 목표 몸무게 달성", {**profile, "smoker": "no", "bmi": goal_bmi}))
+
+    print()
+    for title, new_profile in scenarios:
+        cost = predict(bundle, new_profile)
+        diff = base - cost
+        if diff > 0:
+            print(f"- {title}: {money(cost)} → 1년에 {money(diff)} 절약 ({diff / base * 100:.0f}%↓)")
+        elif diff > -1:
+            print(f"- {title}: {money(cost)} → 의료비 변화가 거의 없습니다")
+        else:
+            print(f"- {title}: {money(cost)} → 오히려 ${-diff:,.0f} 늘어납니다")
+
+    if profile["smoker"] == "yes" and profile["bmi"] >= 30:
+        print("\n※ 데이터 분석 결과 '흡연 + 비만(BMI 30 이상)' 집단의 의료비가 가장 높았습니다.")
+
+
+# ---------------------------------------------------------------
 # 메인 메뉴
 # ---------------------------------------------------------------
 def main():
@@ -138,8 +171,8 @@ def main():
     print("=" * 50)
     profile = None
     while True:
-        print("\n[메뉴] 1. 예상 의료비 계산  0. 종료")
-        menu = ask_choice("선택: ", ["1", "0"])
+        print("\n[메뉴] 1. 예상 의료비 계산  2. 생활습관 개선 시뮬레이션  0. 종료")
+        menu = ask_choice("선택: ", ["1", "2", "0"])
         if menu == "0":
             print("프로그램을 종료합니다.")
             break
@@ -147,7 +180,8 @@ def main():
             profile = ask_profile()
         if menu == "1":
             feature_estimate(bundle, profile)
-
+        elif menu == "2":
+            feature_lifestyle(bundle, profile)
 
 
 if __name__ == "__main__":
