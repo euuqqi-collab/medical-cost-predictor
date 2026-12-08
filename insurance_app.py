@@ -161,6 +161,36 @@ def feature_lifestyle(bundle, profile):
 
 
 # ---------------------------------------------------------------
+# 기능 3. 나이별 의료비 전망 + 또래 비교
+# ---------------------------------------------------------------
+def feature_future(bundle, profile):
+    print("\n========== [3] 나이별 의료비 전망 ==========")
+    ages = sorted({profile["age"]} | {a for a in (profile["age"] + 5, profile["age"] + 10,
+                                                  profile["age"] + 20) if a <= MAX_AGE})
+    costs = [predict(bundle, {**profile, "age": a}) for a in ages]
+    top = max(costs)
+    for a, c in zip(ages, costs):
+        bar = "■" * max(int(c / top * 30), 1)
+        mark = "  ← 현재" if a == profile["age"] else ""
+        print(f"{a:>3}세 {bar} ${c:,.0f}{mark}")
+    if len(ages) < 4:
+        print(f"※ 학습 데이터가 {MAX_AGE}세까지라 그 이후는 예측하지 않습니다.")
+
+    total = sum(predict(bundle, {**profile, "age": a}) for a in range(profile["age"], min(profile["age"] + 10, MAX_AGE + 1)))
+    years = min(10, MAX_AGE - profile["age"] + 1)
+    print(f"\n앞으로 {years}년 동안 예상 의료비 합계: {money(total)}")
+
+    group = (profile["age"] // 10) * 10
+    peer = bundle["group_mean"].get((group, profile["smoker"]))
+    if peer:
+        mine = costs[0]
+        smoke = "흡연자" if profile["smoker"] == "yes" else "비흡연자"
+        word = "높습니다" if mine > peer else "낮습니다"
+        print(f"\n같은 {group}대 {smoke} 평균: ${peer:,.0f}")
+        print(f"내 예상 의료비는 평균보다 ${abs(mine - peer):,.0f} {word}.")
+
+
+# ---------------------------------------------------------------
 # 메인 메뉴
 # ---------------------------------------------------------------
 def main():
@@ -171,8 +201,8 @@ def main():
     print("=" * 50)
     profile = None
     while True:
-        print("\n[메뉴] 1. 예상 의료비 계산  2. 생활습관 개선 시뮬레이션  0. 종료")
-        menu = ask_choice("선택: ", ["1", "2", "0"])
+        print("\n[메뉴] 1. 예상 의료비 계산  2. 생활습관 개선 시뮬레이션  3. 나이별 의료비 전망  0. 종료")
+        menu = ask_choice("선택: ", ["1", "2", "3", "0"])
         if menu == "0":
             print("프로그램을 종료합니다.")
             break
@@ -182,6 +212,8 @@ def main():
             feature_estimate(bundle, profile)
         elif menu == "2":
             feature_lifestyle(bundle, profile)
+        else:
+            feature_future(bundle, profile)
 
 
 if __name__ == "__main__":
